@@ -1,4 +1,18 @@
-# Titanic Survival — Exploratory Analysis & Prediction
+# Titanic Survival — Explainable ML App, Analysis & Prediction
+
+**Live app:** https://shyamgunturi.github.io/Exploratory-Data-Analysis-EDA-on-Titanic-Dataset/
+
+![Would you have survived? app](docs/app-screenshot.png)
+
+## The app
+
+- **"Would you have survived?"**: build a passenger (class, sex, title, age, fare, family, cabin deck, port) and get a live survival probability
+- **Explainable:** every prediction is broken down into how much each factor (sex and title, class, age, family, port) pushed the odds up or down
+- **Meet real passengers:** load the real profiles of Margaret "Molly" Brown, Benjamin Guggenheim, Thomas Andrews and baby Bertram Dean, and compare the model with history
+- **Interactive insights:** survival by sex and class, by age group and by family size, computed live from the data
+- **Passenger explorer:** search, filter and sort all 891 passengers, with the model's estimate next to the real outcome and its mistakes highlighted
+- **Runs fully in the browser:** the trained logistic regression is exported to JSON (`src/export_web_model.py`) and re-implemented in JavaScript (`web/model.js`). A parity test checks it against scikit-learn to 6 decimal places.
+
 
 A complete data science workflow on the Titanic passenger dataset (891 passengers): data quality checks, exploratory analysis with clear findings, feature engineering, and a comparison of classification models evaluated on a held-out test set. Everything is reproducible from two scripts, covered by tests, and checked by GitHub Actions on every push.
 
@@ -59,7 +73,10 @@ Engineered features: **Title**, **FamilySize**, **IsAlone**, **Deck**, **AgeMiss
 pip install -r requirements.txt
 python src/eda.py      # findings -> reports/eda_summary.json, charts -> reports/figures/
 python src/train.py    # model comparison -> reports/metrics.json, models/model.joblib
-python -m pytest -q    # 10 tests
+python src/export_web_model.py   # web/model.json + passenger data for the app
+python -m pytest -q    # 10 Python tests
+node --test tests/*.mjs  # 4 JavaScript tests, including scikit-learn parity
+python -m http.server  # then open http://localhost:8000
 ```
 
 ## Project structure

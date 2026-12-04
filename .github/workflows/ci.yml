@@ -18,5 +18,12 @@ jobs:
         run: python src/eda.py
       - name: Train and evaluate models
         run: python src/train.py
-      - name: Run tests
+      - name: Export browser model
+        run: python src/export_web_model.py
+      - name: Run Python tests
         run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run JavaScript tests (sklearn parity)
+        run: node --test tests/*.mjs

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Would you have survived the Titanic? An explainable machine learning app built on the 891-passenger Titanic dataset.">
+  <title>Titanic · Would you have survived?</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚢</text></svg>">
+  <link rel="stylesheet" href="web/app.css">
+</head>
+<body>
+  <div class="ocean" aria-hidden="true"><div class="wave w1"></div><div class="wave w2"></div></div>
+  <header class="top">
+    <a class="brand" href="#">🚢 <span>TITANIC</span><em>/ survival intelligence</em></a>
+    <nav>
+      <a href="#predict">Predict</a><a href="#passengers">Passengers</a><a href="#insights">Insights</a><a href="#explore">Explorer</a><a href="#model">Model</a>
+      <a href="https://github.com/shyamgunturi/Exploratory-Data-Analysis-EDA-on-Titanic-Dataset" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="predict">
+      <div class="hero-text">
+        <p class="kicker">15 April 1912 · 2,224 people on board · 1 in 3 survived</p>
+        <h1>Would <span class="grad">you</span> have survived?</h1>
+        <p class="lead">Build a passenger profile and an explainable machine learning model, trained on the real records of 891 passengers, estimates your chance of survival and shows exactly why.</p>
+      </div>
+
+      <div class="builder card">
+        <form id="form" autocomplete="off">
+          <fieldset class="seg">
+            <legend>Ticket class</legend>
+            <label><input type="radio" name="Pclass" value="1"><span>1st<small>Upper decks</small></span></label>
+            <label><input type="radio" name="Pclass" value="2"><span>2nd<small>Middle</small></span></label>
+            <label><input type="radio" name="Pclass" value="3" checked><span>3rd<small>Steerage</small></span></label>
+          </fieldset>
+          <fieldset class="seg two">
+            <legend>Sex</legend>
+            <label><input type="radio" name="Sex" value="female"><span>Female</span></label>
+            <label><input type="radio" name="Sex" value="male" checked><span>Male</span></label>
+          </fieldset>
+          <div class="grid2">
+            <label class="fld">Title
+              <select name="Title">
+                <option>Mr</option><option>Mrs</option><option>Miss</option><option>Master</option><option value="Rare">Dr / Rev / officer / nobility</option>
+              </select>
+            </label>
+            <label class="fld">Port of embarkation
+              <select name="Embarked">
+                <option value="S">Southampton</option><option value="C">Cherbourg</option><option value="Q">Queenstown</option>
+              </select>
+            </label>
+          </div>
+          <label class="fld">Age <output id="age-out">29</output>
+            <input type="range" name="Age" min="0" max="80" value="29">
+          </label>
+          <label class="fld">Fare paid (1912 £) <output id="fare-out">£15</output>
+            <input type="range" name="Fare" min="0" max="250" value="15" step="1">
+          </label>
+          <div class="grid2">
+            <label class="fld">Siblings / spouse aboard <output id="sib-out">0</output>
+              <input type="range" name="SibSp" min="0" max="8" value="0">
+            </label>
+            <label class="fld">Parents / children aboard <output id="par-out">0</output>
+              <input type="range" name="Parch" min="0" max="6" value="0">
+            </label>
+          </div>
+          <label class="fld">Cabin deck
+            <select name="Deck">
+              <option value="">No cabin recorded</option>
+              <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option>
+            </select>
+          </label>
+        </form>
+      </div>
+
+      <div class="result card" aria-live="polite">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" class="track"/>
+            <circle cx="60" cy="60" r="52" class="meter" id="meter"/>
+          </svg>
+          <div class="ring-text"><strong id="prob">—</strong><span>chance of survival</span></div>
+        </div>
+        <p class="verdict" id="verdict"></p>
+        <h3>Why the model thinks so</h3>
+        <div id="factors" class="factors"></div>
+        <p class="note">Bars show how each factor pushes the odds up (cyan) or down (red), compared with an average passenger.</p>
+      </div>
+    </section>
+
+    <section id="passengers" class="block">
+      <h2>Meet real passengers</h2>
+      <p class="sub">Load a real person's profile and compare the model's estimate with what actually happened.</p>
+      <div id="people" class="people"></div>
+    </section>
+
+    <section id="insights" class="block">
+      <h2>What the data says</h2>
+      <div class="insights">
+        <div class="card">
+          <h3>Survival by sex and class</h3>
+          <div id="heat" class="heat"></div>
+        </div>
+        <div class="card">
+          <h3>Survival by age group</h3>
+          <div id="age-bars" class="vbars"></div>
+        </div>
+        <div class="card">
+          <h3>Survival by family size</h3>
+          <div id="fam-bars" class="vbars"></div>
+        </div>
+        <div class="card stat-card">
+          <div><strong id="s-total">891</strong><span>passengers in dataset</span></div>
+          <div><strong id="s-rate">38%</strong><span>survived</span></div>
+          <div><strong id="s-women">74%</strong><span>of women survived</span></div>
+          <div><strong id="s-men">19%</strong><span>of men survived</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="explore" class="block">
+      <h2>Passenger explorer</h2>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search a name…" aria-label="Search passengers by name">
+        <select id="f-class" aria-label="Filter by class"><option value="">All classes</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option></select>
+        <select id="f-sex" aria-label="Filter by sex"><option value="">Everyone</option><option value="female">Women</option><option value="male">Men</option></select>
+        <select id="f-out" aria-label="Filter by outcome"><option value="">Any outcome</option><option value="1">Survived</option><option value="0">Died</option><option value="wrong">Model got it wrong</option></select>
+      </div>
+      <div class="table-wrap card">
+        <table>
+          <thead><tr>
+            <th data-sort="name">Name</th><th data-sort="pclass">Class</th><th data-sort="age">Age</th>
+            <th data-sort="fare">Fare</th><th data-sort="p">Model estimate</th><th data-sort="survived">Actual</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager"><button id="prev" class="btn">← Prev</button><span id="page"></span><button id="next" class="btn">Next →</button></div>
+    </section>
+
+    <section id="model" class="block">
+      <h2>Model card</h2>
+      <div class="model-grid">
+        <div class="card kpis" id="kpis"></div>
+        <div class="card">
+          <h3>How it works</h3>
+          <ul class="how">
+            <li><b>Data:</b> 891 passengers from the Kaggle Titanic dataset; 80/20 stratified train/test split.</li>
+            <li><b>Features:</b> class, sex, age (+ missing flag), fare, family size, travelling alone, title from name, cabin deck, port.</li>
+            <li><b>Model:</b> logistic regression, chosen for the app because every prediction can be explained factor by factor. The repo also compares random forest and gradient boosting.</li>
+            <li><b>Runs in your browser:</b> the trained parameters are exported to JSON and re-implemented in JavaScript; automated tests check that it matches scikit-learn exactly.</li>
+            <li><b>Limits:</b> 891 people is a small sample, and history is not destiny: luck, location on the ship and timing mattered too.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">Built by <a href="https://github.com/shyamgunturi" target="_blank" rel="noopener">Shyam Gunturi</a> · Python, scikit-learn, JavaScript · in memory of the 1,500+ people who lost their lives</footer>
+  <script type="module" src="web/app.js"></script>
+</body>
+</html>

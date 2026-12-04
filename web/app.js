@@ -1,4 +1,4 @@
-import { explain, predict } from "./model.js";
+import { baselineContributions, explain, predict } from "./model.js";
 
 const $ = (id) => document.getElementById(id);
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -11,7 +11,8 @@ const FAMOUS = [
   { id: 789, note: "Aged 1, among the youngest passengers, travelling 3rd class with his family." },
 ];
 
-let model, passengers;
+let model, passengers, baseline = {};
+const toInput = (r) => ({ Pclass: r.pclass, Sex: r.sex, Title: r.title, Embarked: r.embarked, Age: r.age, Fare: r.fare, SibSp: r.sibsp, Parch: r.parch, Cabin: r.cabin });
 
 function readForm() {
   const d = new FormData(form);
@@ -58,14 +59,14 @@ function render() {
   $("prob").textContent = pct(probability);
   const meter = $("meter");
   meter.style.strokeDashoffset = String(326.7 * (1 - probability));
-  meter.style.stroke = probability >= 0.5 ? "var(--ice)" : probability >= 0.3 ? "var(--gold)" : "var(--red)";
+  meter.style.stroke = probability >= 0.5 ? "var(--ok)" : probability >= 0.3 ? "var(--gold)" : "var(--red)";
   meter.style.color = meter.style.stroke;
   $("verdict").textContent = probability >= 0.7 ? "Very likely to have reached a lifeboat."
     : probability >= 0.5 ? "More likely than not to have survived."
     : probability >= 0.3 ? "The odds were against you, but not hopeless."
     : "Sadly, very unlikely to have survived.";
 
-  const factors = explain(parts);
+  const factors = explain(parts, baseline);
   const max = Math.max(1.5, ...factors.map((f) => Math.abs(f.contribution)));
   $("factors").innerHTML = factors.map((f) => {
     const w = (Math.abs(f.contribution) / max) * 50;
@@ -90,10 +91,7 @@ function renderPeople() {
       <div class="meta">${["", "1st", "2nd", "3rd"][r.pclass]} class · age ${r.age ?? "?"} · £${r.fare}</div>
       <p class="meta">${note}</p>
       <div class="pred">Model estimate: <b>${pct(r.p)}</b> · Load profile →</div>`;
-    b.addEventListener("click", () => setForm({
-      Pclass: r.pclass, Sex: r.sex, Title: r.title, Embarked: r.embarked, Age: r.age, Fare: r.fare,
-      SibSp: r.sibsp, Parch: r.parch, Cabin: r.cabin,
-    }));
+    b.addEventListener("click", () => setForm(toInput(r)));
     $("people").append(b);
   });
 }
@@ -106,7 +104,7 @@ function renderInsights() {
     heat.push(`<div class="h">${sex === "female" ? "Women" : "Men"}</div>`);
     for (const c of [1, 2, 3]) {
       const r = rate(passengers.filter((p) => p.sex === sex && p.pclass === c));
-      heat.push(`<div style="background: rgba(94,231,255,${0.08 + r * 0.6}); color: ${r > 0.55 ? "#021" : "var(--text)"}">${pct(r)}</div>`);
+      heat.push(`<div style="background: rgba(79,209,161,${0.08 + r * 0.6}); color: ${r > 0.55 ? "#06140f" : "var(--text)"}">${pct(r)}</div>`);
     }
   }
   $("heat").innerHTML = heat.join("");
@@ -174,6 +172,7 @@ function renderModel() {
 Promise.all([fetch("web/model.json").then((r) => r.json()), fetch("web/passengers.json").then((r) => r.json())])
   .then(([m, p]) => {
     model = m; passengers = p;
+    baseline = baselineContributions(model, passengers.map(toInput));
     render(); renderPeople(); renderInsights(); renderTable(); renderModel();
   })
   .catch(() => { $("verdict").textContent = "Could not load the model. Please refresh."; });

@@ -36,3 +36,13 @@ test("known patterns: first-class woman far likelier to survive than third-class
   assert.ok(man.probability < 0.15);
   assert.equal(explain(man.parts)[0].label, "Sex & title");
 });
+
+test("relative factors add up exactly to the gap from the average passenger", async () => {
+  const { baselineContributions } = await import("../web/model.js");
+  const people = cases.map((c) => ({ ...c }));
+  const base = baselineContributions(model, people);
+  const avgLogit = model.intercept + Object.values(base).reduce((a, b) => a + b, 0);
+  const me = predict(model, people[0]);
+  const total = explain(me.parts, base).reduce((s, f) => s + f.contribution, 0);
+  assert.ok(Math.abs(total - (me.logit - avgLogit)) < 1e-9);
+});

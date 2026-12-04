@@ -7,7 +7,7 @@
 ## The app
 
 - **"Would you have survived?"**: build a passenger (class, sex, title, age, fare, family, cabin deck, port) and get a live survival probability
-- **Explainable:** every prediction is broken down into how much each factor (sex and title, class, age, family, port) pushed the odds up or down
+- **Explainable:** every prediction is broken down into how much each factor (sex and title, class, age, family, port) raised or lowered the odds compared with the average passenger. The factors add up exactly to the difference in log-odds, which a test checks
 - **Meet real passengers:** load the real profiles of Margaret "Molly" Brown, Benjamin Guggenheim, Thomas Andrews and baby Bertram Dean, and compare the model with history
 - **Interactive insights:** survival by sex and class, by age group and by family size, computed live from the data
 - **Passenger explorer:** search, filter and sort all 891 passengers, with the model's estimate next to the real outcome and its mistakes highlighted
@@ -75,7 +75,7 @@ python src/eda.py      # findings -> reports/eda_summary.json, charts -> reports
 python src/train.py    # model comparison -> reports/metrics.json, models/model.joblib
 python src/export_web_model.py   # web/model.json + passenger data for the app
 python -m pytest -q    # 10 Python tests
-node --test tests/*.mjs  # 4 JavaScript tests, including scikit-learn parity
+node --test tests/*.mjs  # 5 JavaScript tests, including scikit-learn parity
 python -m http.server  # then open http://localhost:8000
 ```
 

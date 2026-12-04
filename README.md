@@ -1,0 +1,78 @@
+# Titanic Survival — Exploratory Analysis & Prediction
+
+A complete data science workflow on the Titanic passenger dataset (891 passengers): data quality checks, exploratory analysis with clear findings, feature engineering, and a comparison of classification models evaluated on a held-out test set. Everything is reproducible from two scripts, covered by tests, and checked by GitHub Actions on every push.
+
+> **Version 2 (December 2026).** The first version (2024) was a short script that printed basic charts. I rebuilt it into a full analysis and modelling project.
+
+## Key findings
+
+| Group | Survival rate | Passengers |
+|---|---|---|
+| **All passengers** | **38.4%** | 891 |
+| Women | 74.2% | 314 |
+| Men | 18.9% | 577 |
+| 1st class | 63.0% | 216 |
+| 3rd class | 24.2% | 491 |
+| Children (0–12) | 58.0% | 69 |
+| Travelling alone | 30.4% | 537 |
+| Family of 4 | 72.4% | 29 |
+
+1. **"Women and children first" shows clearly in the data.** Women survived at almost 4× the rate of men, and children under 13 at 58%.
+2. **Class amplified everything.** 97% of 1st-class women survived, but only 50% of 3rd-class women, and just 13.5% of 3rd-class men.
+3. **Title beats age as a signal.** The honorific in each name (Mr, Mrs, Miss, Master) combines sex, age and marital status. "Master" (boys) survived at 57.5%, against 15.7% for "Mr".
+4. **Small families did best.** Passengers alone (30%) or in large families of 5+ (≤20%) did worse than families of 2–4 (55–72%).
+
+![Survival by group](reports/figures/survival_by_group.png)
+
+<p float="left">
+  <img src="reports/figures/sex_class_heatmap.png" width="48%" />
+  <img src="reports/figures/family_size.png" width="48%" />
+</p>
+
+**Data quality:** `Cabin` is 77% missing, so I kept only the deck letter plus an "unknown" category. `Age` is 20% missing: I filled it with the median and added an `AgeMissing` flag, so the model can learn whether missing age itself carries information. `Embarked` has 2 missing values, filled with the most common port.
+
+## Modelling
+
+Engineered features: **Title**, **FamilySize**, **IsAlone**, **Deck**, **AgeMissing**. Every preprocessing step lives in one scikit-learn `Pipeline`, so nothing from the test set leaks into training.
+
+5-fold stratified cross-validation on the training set (80%):
+
+| Model | Accuracy | F1 | ROC-AUC |
+|---|---|---|---|
+| Majority-class baseline | 0.617 | 0.000 | 0.500 |
+| Logistic regression | 0.824 | 0.768 | 0.871 |
+| Random forest | 0.824 | 0.754 | 0.875 |
+| **Gradient boosting** (selected) | 0.823 | 0.756 | **0.891** |
+
+**Held-out test set (179 passengers):** accuracy **82.1%** (vs 61.5% for always predicting "died"), precision 0.81, recall 0.70, F1 0.75, ROC-AUC 0.85.
+
+<p float="left">
+  <img src="reports/figures/confusion_matrix.png" width="45%" />
+  <img src="reports/figures/roc_curve.png" width="50%" />
+</p>
+
+**Honest notes:** the three models perform within about 1% of each other on accuracy, so the gain comes from feature engineering more than the choice of algorithm. Test ROC-AUC (0.85) is a little below the CV estimate (0.89), which is expected with only 179 test passengers. Recall of 0.70 means the model misses about 3 in 10 survivors, mostly men who survived against the odds.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python src/eda.py      # findings -> reports/eda_summary.json, charts -> reports/figures/
+python src/train.py    # model comparison -> reports/metrics.json, models/model.joblib
+python -m pytest -q    # 10 tests
+```
+
+## Project structure
+
+```
+data/train.csv            Titanic passenger data (Kaggle "Titanic" competition)
+src/features.py           cleaning + feature engineering pipeline
+src/eda.py                exploratory analysis and charts
+src/train.py              model comparison, evaluation, plots
+tests/test_titanic.py     feature, pipeline and model behaviour tests
+.github/workflows/ci.yml  runs everything on every push
+```
+
+## Tech
+
+Python · pandas · scikit-learn · Matplotlib · seaborn · pytest · GitHub Actions

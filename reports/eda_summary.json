@@ -1,0 +1,137 @@
+{
+  "passengers": 891,
+  "overall_survival_rate": 0.384,
+  "missing_values_pct": {
+    "Age": 19.9,
+    "Cabin": 77.1,
+    "Embarked": 0.2
+  },
+  "by_sex": {
+    "female": {
+      "survival_rate": 0.742,
+      "passengers": 314
+    },
+    "male": {
+      "survival_rate": 0.189,
+      "passengers": 577
+    }
+  },
+  "by_class": {
+    "1": {
+      "survival_rate": 0.63,
+      "passengers": 216
+    },
+    "2": {
+      "survival_rate": 0.473,
+      "passengers": 184
+    },
+    "3": {
+      "survival_rate": 0.242,
+      "passengers": 491
+    }
+  },
+  "by_sex_and_class": {
+    "female / class 1": 0.968,
+    "female / class 2": 0.921,
+    "female / class 3": 0.5,
+    "male / class 1": 0.369,
+    "male / class 2": 0.157,
+    "male / class 3": 0.135
+  },
+  "by_title": {
+    "Master": {
+      "survival_rate": 0.575,
+      "passengers": 40
+    },
+    "Miss": {
+      "survival_rate": 0.703,
+      "passengers": 185
+    },
+    "Mr": {
+      "survival_rate": 0.157,
+      "passengers": 517
+    },
+    "Mrs": {
+      "survival_rate": 0.794,
+      "passengers": 126
+    },
+    "Rare": {
+      "survival_rate": 0.348,
+      "passengers": 23
+    }
+  },
+  "by_age_band": {
+    "0-12": {
+      "survival_rate": 0.58,
+      "passengers": 69
+    },
+    "13-18": {
+      "survival_rate": 0.429,
+      "passengers": 70
+    },
+    "19-35": {
+      "survival_rate": 0.383,
+      "passengers": 358
+    },
+    "36-60": {
+      "survival_rate": 0.4,
+      "passengers": 195
+    },
+    "61-80": {
+      "survival_rate": 0.227,
+      "passengers": 22
+    }
+  },
+  "by_family_size": {
+    "1": {
+      "survival_rate": 0.304,
+      "passengers": 537
+    },
+    "2": {
+      "survival_rate": 0.553,
+      "passengers": 161
+    },
+    "3": {
+      "survival_rate": 0.578,
+      "passengers": 102
+    },
+    "4": {
+      "survival_rate": 0.724,
+      "passengers": 29
+    },
+    "5": {
+      "survival_rate": 0.2,
+      "passengers": 15
+    },
+    "6": {
+      "survival_rate": 0.136,
+      "passengers": 22
+    },
+    "7": {
+      "survival_rate": 0.333,
+      "passengers": 12
+    },
+    "8": {
+      "survival_rate": 0.0,
+      "passengers": 6
+    },
+    "11": {
+      "survival_rate": 0.0,
+      "passengers": 7
+    }
+  },
+  "by_embarked": {
+    "C": {
+      "survival_rate": 0.554,
+      "passengers": 168
+    },
+    "Q": {
+      "survival_rate": 0.39,
+      "passengers": 77
+    },
+    "S": {
+      "survival_rate": 0.337,
+      "passengers": 644
+    }
+  }
+}

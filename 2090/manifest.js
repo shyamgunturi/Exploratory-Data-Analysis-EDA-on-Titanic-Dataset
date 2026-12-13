@@ -229,6 +229,7 @@ async function begin() {
     ship = createShip($("ship"), { reduce, onVR: (on) => document.body.classList.toggle("in-vr", on) });
     ship.onMode((m) => { if (view !== "manifest") { view = m; document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === m))); document.body.classList.toggle("film", m === "film"); } });
     ship.setMinute(minute);
+    const hint = $("hint"); hint.classList.remove("gone"); setTimeout(() => hint.classList.add("gone"), 8000);
     navigator.xr?.isSessionSupported?.("immersive-vr").then((ok) => { if (ok) $("vr-slot").append(ship.vrButton); }).catch(() => {});
   } catch (e) {
     console.warn("Ship view unavailable:", e?.message); setView("manifest");
@@ -236,3 +237,10 @@ async function begin() {
   if (reduce) { minute = BREAK_AT + 4; tick(); } else setPlaying(true);
 }
 $("begin").addEventListener("click", begin, { once: true });
+
+/* zoom buttons and a one-time hint */
+document.getElementById("zoombar").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-zoom]"); if (!b || !ship) return;
+  if (b.dataset.zoom === "in") ship.zoom(0.7); else if (b.dataset.zoom === "out") ship.zoom(1.4); else { ship.resetView(); ship.zoom(1); }
+});
+

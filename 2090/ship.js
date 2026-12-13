@@ -114,7 +114,7 @@ const glowSprite = (() => { let tex; return (color, size, opacity = 1) => {
 /* ------------------------------------------------------------------ */
 export function createShip(canvas, { reduce = false, onVR = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   renderer.xr.enabled = true;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x01030a); scene.fog = new THREE.FogExp2(0x02050d, 0.0045);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 2000);
@@ -241,7 +241,7 @@ export function createShip(canvas, { reduce = false, onVR = () => {} } = {}) {
 
   /* post-processing glow (skipped in VR, where it isn't supported) */
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.85, 0.5, 0.55); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.5, 0.35, 0.7); composer.addPass(bloom); composer.addPass(new OutputPass());
 
   /* camera: a scripted film, or free orbit */
   const cam = { mode: "film", yaw: 0.9, pitch: 0.12, dist: 38, target: new THREE.Vector3(0, 1.2, 0) };
@@ -256,14 +256,46 @@ export function createShip(canvas, { reduce = false, onVR = () => {} } = {}) {
     const a = SHOTS[i - 1], b = SHOTS[Math.min(i, SHOTS.length - 1)], t = a === b ? 0 : (m - a[0]) / (b[0] - a[0]), e = t * t * (3 - 2 * t);
     return [a[1].map((v, k) => v + (b[1][k] - v) * e), a[2].map((v, k) => v + (b[2][k] - v) * e)];
   };
-  let drag = null, idle = 0;
-  canvas.addEventListener("pointerdown", (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); if (cam.mode === "film") setMode("free"); });
-  canvas.addEventListener("pointermove", (e) => { if (!drag) return; cam.yaw -= (e.clientX - drag[0]) * 0.004; cam.pitch = Math.min(1.2, Math.max(0.02, cam.pitch + (e.clientY - drag[1]) * 0.003)); drag = [e.clientX, e.clientY]; idle = 0; });
-  addEventListener("pointerup", () => (drag = null));
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.dist = Math.min(120, Math.max(6, cam.dist * (1 + e.deltaY * 0.001))); if (cam.mode === "film") setMode("free"); }, { passive: false });
+  /* touch and mouse: drag to look around, pinch / wheel / +- to zoom, two fingers to move, double-tap to zoom to a spot */
+  let idle = 0, lastLook = new THREE.Vector3(0, 1.2, 0), lastTap = 0;
+  const MIN_D = 0.8, MAX_D = 120, goal = new THREE.Vector3(0, 1.2, 0), pts = new Map();
+  let pinch = null;
+  const free = () => { if (cam.mode === "film") setMode("free"); idle = 0; };
+  function zoom(f) { free(); cam.dist = Math.min(MAX_D, Math.max(MIN_D, cam.dist * f)); }
+  function pan(dx, dy) { // move the point we orbit around, in screen directions
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const k = cam.dist * 0.0016; goal.addScaledVector(right, -dx * k).addScaledVector(up, dy * k); goal.y = Math.max(-1, Math.min(12, goal.y));
+  }
+  const ray = new THREE.Raycaster();
+  function focusAt(x, y) {
+    const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+    const hit = ray.intersectObject(ship, true)[0];
+    free(); if (hit) { goal.copy(hit.point); cam.dist = Math.max(MIN_D, Math.min(cam.dist * 0.4, hit.distance * 0.5)); } else zoom(0.6);
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
+    if (pts.size === 1) { const now = performance.now(); if (now - lastTap < 320) focusAt(e.clientX, e.clientY); lastTap = now; }
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const prev = pts.get(e.pointerId); if (!prev) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size >= 2 && pinch) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      free(); cam.dist = Math.min(MAX_D, Math.max(MIN_D, cam.dist * (pinch.d / Math.max(d, 1)))); pan(mid[0] - pinch.mid[0], mid[1] - pinch.mid[1]); pinch = { d, mid };
+    } else if (pts.size === 1) {
+      const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; if (Math.abs(dx) + Math.abs(dy) < 1) return; free();
+      if (e.shiftKey || e.buttons === 2) pan(dx, dy);
+      else { cam.yaw -= dx * 0.005; cam.pitch = Math.min(1.35, Math.max(0.01, cam.pitch + dy * 0.004)); }
+    }
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(1 + Math.max(-0.5, Math.min(0.5, e.deltaY * 0.0015))); }, { passive: false });
+  canvas.addEventListener("dblclick", (e) => { if (e.pointerType !== "touch") focusAt(e.clientX, e.clientY); });
   let onMode = () => {};
   function setMode(m) {
-    if (m === "free" && cam.mode === "film") { const p = camera.position.clone().sub(cam.target); cam.dist = p.length(); cam.yaw = Math.atan2(p.x, p.z); cam.pitch = Math.asin(p.y / cam.dist); }
+    if (m === "free" && cam.mode === "film") { cam.target.copy(lastLook); goal.copy(lastLook); const p = camera.position.clone().sub(cam.target); cam.dist = p.length(); cam.yaw = Math.atan2(p.x, p.z); cam.pitch = Math.asin(p.y / cam.dist); }
     cam.mode = m; onMode(m);
   }
 
@@ -273,7 +305,7 @@ export function createShip(canvas, { reduce = false, onVR = () => {} } = {}) {
   renderer.xr.addEventListener("sessionstart", () => { rig.add(camera); onVR(true); });
   renderer.xr.addEventListener("sessionend", () => { scene.add(camera); rig.position.set(0, 0, 0); onVR(false); });
 
-  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 62 : 42; camera.updateProjectionMatrix(); };
+  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 50 : 40; camera.updateProjectionMatrix(); };
   addEventListener("resize", resize); resize();
 
   /* apply the night at minute m */
@@ -354,8 +386,8 @@ export function createShip(canvas, { reduce = false, onVR = () => {} } = {}) {
     water.material.uniforms.time.value = t * 0.25;
     pose(dt, t);
     if (!renderer.xr.isPresenting) {
-      if (cam.mode === "film") { const [p, l] = shotAt(m); camera.position.set(...p); camera.position.y += Math.sin(t * 0.4) * 0.05; camera.lookAt(...l); }
-      else { cam.target.lerp(new THREE.Vector3(0, 1.2, 0), 0.05); camera.position.set(cam.target.x + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw), cam.target.y + cam.dist * Math.sin(cam.pitch), cam.target.z + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)); camera.lookAt(cam.target); if (!reduce && idle > 6) cam.yaw += dt * 0.02; }
+      if (cam.mode === "film") { const [p, l] = shotAt(m); lastLook.set(...l); camera.position.set(...p); camera.position.y += Math.sin(t * 0.4) * 0.05; camera.lookAt(...l); }
+      else { cam.target.lerp(goal, 0.15); camera.position.set(cam.target.x + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw), cam.target.y + cam.dist * Math.sin(cam.pitch), cam.target.z + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)); camera.lookAt(cam.target); if (!reduce && idle > 12) cam.yaw += dt * 0.015; }
       composer.render();
     } else renderer.render(scene, camera);
   });
@@ -363,7 +395,7 @@ export function createShip(canvas, { reduce = false, onVR = () => {} } = {}) {
   return {
     setMinute(x) { m = x; },
     onTick(fn) { tickFn = fn; },
-    setMode, onMode(fn) { onMode = fn; }, get mode() { return cam.mode; },
+    setMode, onMode(fn) { onMode = fn; }, zoom, resetView() { goal.set(0, 1.2, 0); cam.dist = 30; cam.pitch = 0.15; }, get mode() { return cam.mode; },
     vrButton,
   };
 }

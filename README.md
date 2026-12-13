@@ -4,6 +4,15 @@
 
 ![Would you have survived? app](docs/app-screenshot.png)
 
+
+## Titanic 2090: the manifest in four dimensions (preview)
+
+**Live:** https://shyamgunturi.github.io/Exploratory-Data-Analysis-EDA-on-Titanic-Dataset/2090/
+
+Every one of the 891 passengers is a point of light in 3D, grouped by ticket class, sex, age or family, survivors first so the warm share of each block is its survival rate. The fourth dimension is time: scrub through the night of 14–15 April 1912, from the collision at 11:40 pm to the Carpathia at 4:10 am, as rescued lights lift away and the others dim at 2:20 am. The dataset records who survived but not which boat or when, so the order is illustrative and the page says so; totals are real.
+
+Alongside it, the same tested browser model (`web/model.js`) reads a profile you set, explains each factor against the average passenger and lists the most similar real passengers. `tests/test_manifest.mjs` checks that every grouping accounts for all 891 passengers and 342 survivors and that the timeline behaves.
+
 ## The app
 
 - **"Would you have survived?"**: build a passenger (class, sex, title, age, fare, family, cabin deck, port) and get a live survival probability

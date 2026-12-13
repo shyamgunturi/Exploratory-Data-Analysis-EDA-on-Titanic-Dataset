@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Titanic 2090 · The manifest in four dimensions</title>
+  <meta name="description" content="All 891 passengers in the Kaggle Titanic dataset as lights in 3D, replayed through the night of 14–15 April 1912, with an explainable logistic-regression model (ROC AUC 0.871) running in the browser.">
+  <meta name="theme-color" content="#03060d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2303060d'/><circle cx='50' cy='50' r='10' fill='%23ffd89a'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23ffd89a' stroke-opacity='.4' stroke-width='3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="manifest.css">
+</head>
+<body>
+  <canvas id="sea" aria-label="Each of the 891 passengers in the dataset is a point of light, grouped by the selected factor. Warm lights survived; the others were lost."></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <header class="top">
+    <a class="brand" href="./"><span class="dot"></span><b>TITANIC</b><small>2090</small></a>
+    <p class="memorial">In memory of the more than 1,500 people who died on 15 April 1912.</p>
+    <nav><a href="../">Classic view</a><a href="https://github.com/shyamgunturi/Exploratory-Data-Analysis-EDA-on-Titanic-Dataset" target="_blank" rel="noopener">Code ↗</a></nav>
+  </header>
+
+  <section class="hero" aria-live="polite">
+    <p class="clock" id="clock">11:40 pm</p>
+    <p class="event" id="event">Titanic strikes an iceberg</p>
+    <p class="count"><span id="c-boats">0</span> in lifeboats · <span id="c-lost">0</span> lost · <span id="c-board">891</span> still on board</p>
+  </section>
+
+  <aside class="panel left" aria-label="Group the passengers">
+    <h2>Group the passengers by</h2>
+    <div class="lens" id="lens" role="group" aria-label="Group by"></div>
+    <div id="groups"></div>
+    <p class="fine">Lights are ordered survivors first, so the warm share of each block is its survival rate. 891 passengers from the Kaggle training set (342 survived).</p>
+  </aside>
+
+  <aside class="panel right" aria-label="How the model reads a passenger">
+    <h2>How the model reads a passenger</h2>
+    <form id="profile" class="profile">
+      <label>Class<select name="Pclass"><option value="1">1st</option><option value="2">2nd</option><option value="3" selected>3rd</option></select></label>
+      <label>Sex<select name="Sex"><option value="female">Female</option><option value="male" selected>Male</option></select></label>
+      <label class="wide">Age <output id="o-age">29</output><input type="range" name="Age" min="0" max="80" value="29"></label>
+      <label class="wide">Relatives on board <output id="o-fam">0</output><input type="range" name="Fam" min="0" max="10" value="0"></label>
+      <label class="wide">Fare <output id="o-fare">£8</output><input type="range" name="Fare" min="0" max="250" value="8"></label>
+      <label>Port<select name="Embarked"><option value="S" selected>Southampton</option><option value="C">Cherbourg</option><option value="Q">Queenstown</option></select></label>
+    </form>
+    <div class="readout">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="track"/><circle cx="60" cy="60" r="50" class="fill" id="ring"/></svg>
+      <div><p class="prob" id="prob">—</p><p class="prob-sub">model's estimated chance of survival</p></div>
+    </div>
+    <div id="factors" class="factors"></div>
+    <h2 class="sub">Most similar real passengers</h2>
+    <ol id="similar" class="similar"></ol>
+    <p class="fine">Logistic regression on engineered features: accuracy 0.844 and ROC AUC 0.871 on 179 held-out passengers. Factors are measured against the average passenger. The model describes patterns in 1912, not anyone's worth.</p>
+  </aside>
+
+  <section class="night" aria-label="The night of 14–15 April 1912">
+    <button id="play" class="play" aria-label="Play the night">▶</button>
+    <div class="track">
+      <div class="marks" id="marks" aria-hidden="true"></div>
+      <label class="sr" for="time">Time</label>
+      <input type="range" id="time" min="0" max="270" step="1" value="0">
+    </div>
+    <p class="illus">Who left when is illustrative: the dataset records who survived, not which boat or when. Totals are real.</p>
+  </section>
+
+  <noscript><p class="noscript">This view needs JavaScript. <a href="../">Open the classic Titanic Survival Lab</a>.</p></noscript>
+  <script type="module" src="manifest.js"></script>
+</body>
+</html>

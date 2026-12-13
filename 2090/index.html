@@ -10,9 +10,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="manifest.css">
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 </head>
-<body>
-  <canvas id="sea" aria-label="Each of the 891 passengers in the dataset is a point of light, grouped by the selected factor. Warm lights survived; the others were lost."></canvas>
+<body class="film">
+  <div id="intro" class="intro">
+    <p class="intro-k">A night in four dimensions</p>
+    <h1>RMS Titanic</h1>
+    <p class="intro-d">14–15 April 1912 · the North Atlantic</p>
+    <p class="intro-t">Watch the night unfold as a short film, built in code from the ship's real dimensions and the timeline of the 1912 inquiries. About two minutes. Sound on, headphones best.</p>
+    <button id="begin" class="begin">Begin</button>
+    <p class="intro-n">On a VR headset, choose "Enter VR" after starting to watch from lifeboat No. 7. In memory of the more than 1,500 people who died.</p>
+  </div>
+  <canvas id="ship" aria-label="A realistic 3D reconstruction of RMS Titanic at night, following the timeline of the sinking."></canvas>
+  <canvas id="sea" hidden aria-label="Each of the 891 passengers in the dataset is a point of light, grouped by the selected factor. Warm lights survived; the others were lost."></canvas>
   <div class="veil" aria-hidden="true"></div>
   <div id="labels" aria-hidden="true"></div>
   <div id="tip" class="tip" role="tooltip" hidden></div>
@@ -55,6 +65,15 @@
     <ol id="similar" class="similar"></ol>
     <p class="fine">Logistic regression on engineered features: accuracy 0.844 and ROC AUC 0.871 on 179 held-out passengers. Factors are measured against the average passenger. The model describes patterns in 1912, not anyone's worth.</p>
   </aside>
+
+  <nav class="views" aria-label="Views">
+    <button data-view="film" aria-pressed="true">Film</button>
+    <button data-view="free" aria-pressed="false">Free camera</button>
+    <button data-view="manifest" aria-pressed="false">Manifest</button>
+    <button id="data-toggle" aria-pressed="false">Data</button>
+    <button id="sound" aria-pressed="true" aria-label="Sound on">🔊</button>
+    <span id="vr-slot"></span>
+  </nav>
 
   <section class="night" aria-label="The night of 14–15 April 1912">
     <button id="play" class="play" aria-label="Play the night">▶</button>

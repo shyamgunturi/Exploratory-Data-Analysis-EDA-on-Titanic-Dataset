@@ -49,3 +49,24 @@ test("the night timeline: clock, events and who is where", () => {
   assert.equal(stateAt(saved, LAST_BOAT + 10, b).lifted, 1);
   assert.equal(stateAt(saved, 0, b).lifted, 0);
 });
+
+import { boat, BOATS, BREAK_AT, funnelFall, lights, shipPose, SUNK_AT, track } from "../2090/ship-pose.js";
+
+test("the ship settles by the bow, breaks, and the stern rises before sinking", () => {
+  assert.equal(track([[0, 0], [10, 5]], 4), 2);
+  const level = shipPose(0), late = shipPose(150), justBroken = shipPose(BREAK_AT + 0.4), stern = shipPose(BREAK_AT + 2.1);
+  assert.equal(level.trim, 0); assert.equal(level.broken, false);
+  assert.ok(late.trim < level.trim && late.sink > level.sink);           // bow down, lower in the water
+  assert.ok(justBroken.broken && justBroken.sternTilt > 0);              // stern falls back first
+  assert.ok(stern.sternTilt < -1.2);                                     // then swings up towards vertical
+  assert.equal(shipPose(SUNK_AT).sunk, true);
+});
+
+test("lights, funnel and lifeboats follow the timeline", () => {
+  assert.equal(lights(150), 1); assert.equal(lights(BREAK_AT + 1), 0);
+  assert.equal(funnelFall(150), 0); assert.equal(funnelFall(160), 1);
+  for (let k = 0; k < BOATS; k++) {
+    assert.ok(boat(k, 60).onDavits);
+    const b = boat(k, 150); assert.equal(b.lowered, 1); assert.ok(b.away > 0);
+  }
+});

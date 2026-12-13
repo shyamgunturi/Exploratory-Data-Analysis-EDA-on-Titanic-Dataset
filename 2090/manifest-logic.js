@@ -68,7 +68,11 @@ export const NIGHT = [
   { m: 25, time: "12:05 am", text: "Order given to uncover the lifeboats" },
   { m: 65, time: "12:45 am", text: "First lifeboat lowered" },
   { m: 145, time: "2:05 am", text: "Last lifeboat lowered" },
-  { m: 160, time: "2:20 am", text: "Titanic sinks" },
+  { m: 155, time: "2:15 am", text: "The forward funnel collapses as the bow goes under" },
+  { m: 157, time: "2:17 am", text: "The lights fail; the hull breaks between the third and fourth funnels" },
+  { m: 160, time: "2:20 am", text: "The stern rises, then Titanic sinks" },
+  { m: 163, time: "2:23 am", text: "The lifeboats wait in the dark, two degrees below freezing" },
+  { m: 225, time: "3:25 am", text: "Carpathia's rockets are seen to the south-east" },
   { m: 270, time: "4:10 am", text: "Carpathia arrives and takes survivors aboard" },
 ];
 export const END = 270, FIRST_BOAT = 65, LAST_BOAT = 145, SINKS = 160;

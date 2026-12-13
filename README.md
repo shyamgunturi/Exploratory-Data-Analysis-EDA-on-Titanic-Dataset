@@ -5,13 +5,15 @@
 ![Would you have survived? app](docs/app-screenshot.png)
 
 
-## Titanic 2090: the manifest in four dimensions (preview)
+## Titanic 2090: a night in four dimensions (preview)
 
 **Live:** https://shyamgunturi.github.io/Exploratory-Data-Analysis-EDA-on-Titanic-Dataset/2090/
 
-Every one of the 891 passengers is a point of light in 3D, grouped by ticket class, sex, age or family, survivors first so the warm share of each block is its survival rate. The fourth dimension is time: scrub through the night of 14–15 April 1912, from the collision at 11:40 pm to the Carpathia at 4:10 am, as rescued lights lift away and the others dim at 2:20 am. The dataset records who survived but not which boat or when, so the order is illustrative and the page says so; totals are real.
+A short film of the night of 14–15 April 1912 that you can watch, take the camera of, or step into with a VR headset. RMS Titanic is built entirely in code from her published dimensions (269 m long, 28 m beam, 10.5 m draught): black hull with red antifouling and hundreds of lit portholes, white superstructure, four raked buff funnels, masts and the wireless aerial, 16 lifeboats on davits, and small figures on deck and in the boats (no one is shown in the water). She sits on a flat-calm, moonless sea that reflects the stars and her lights.
 
-Alongside it, the same tested browser model (`web/model.js`) reads a profile you set, explains each factor against the average passenger and lists the most similar real passengers. `tests/test_manifest.mjs` checks that every grouping accounts for all 891 passengers and 342 survivors and that the timeline behaves.
+The fourth dimension is time, following the sequence accepted from the 1912 inquiries: the iceberg passing to starboard at 11:40 pm, steam venting from the funnels, distress rockets from 12:45 am, lifeboats lowered until 2:05, the bow settling, the forward funnel falling at about 2:15, the lights failing at 2:17, the hull breaking between the third and fourth funnels, the stern rising and sinking at 2:20, and the Carpathia's lights at dawn. Sound is synthesised in the browser. On a VR headset, Enter VR places you in lifeboat No. 7.
+
+Alongside it, the **Manifest** view shows all 891 passengers as lights grouped by class, sex, age or family, and the **Data** panels run the same tested browser model (`web/model.js`), explaining each factor and listing the most similar real passengers. The dataset doesn't record who left in which boat or when, so that order is illustrative and the page says so; totals are real. `tests/test_manifest.mjs` checks the groupings, the timeline and the ship's sinking sequence.
 
 ## The app
 

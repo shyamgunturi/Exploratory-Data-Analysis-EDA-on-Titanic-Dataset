@@ -2,6 +2,7 @@
 // The model is the same tested browser model as the classic page (web/model.js).
 import { baselineContributions, explain, predict } from "../web/model.js";
 import { boardingTimes, clock, displayName, END, eventAt, groupBy, layout, LENSES, NIGHT, similar, stateAt } from "./manifest-logic.js";
+import { BREAK_AT } from "./ship-pose.js";
 
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const $ = (id) => document.getElementById(id);
@@ -11,7 +12,7 @@ const CLASS = ["", "1st", "2nd", "3rd"];
 
 const [model, people] = await Promise.all([fetch("../web/model.json").then((r) => r.json()), fetch("../web/passengers.json").then((r) => r.json())]);
 const boarding = boardingTimes(people), baseline = baselineContributions(model, people.map(toInput));
-let lens = "class", minute = reduce ? END : 0, playing = !reduce, sea = null, focusId = null;
+let lens = "class", minute = 0, playing = false, sea = null, ship = null, sound = null, view = "film", focusId = null;
 
 function toInput(r) { return { Pclass: r.pclass, Sex: r.sex, Title: r.title, Embarked: r.embarked, Age: r.age, Fare: r.fare, SibSp: r.sibsp, Parch: r.parch, Cabin: r.cabin }; }
 
@@ -26,15 +27,18 @@ function setLens(l) {
 
 /* ---------- the night ---------- */
 $("time").max = END;
-$("marks").innerHTML = NIGHT.map((e, i) => `<span data-m="${e.m}" class="${[i === 0 || i === 4 || i === 5 ? "key" : "", ["first", "tickonly", "", "before", "after", "last"][i]].join(" ")}" title="${e.time} · ${e.text}" style="left:${(e.m / END) * 100}%">${e.time}</span>`).join("");
+$("marks").innerHTML = NIGHT.map((e, i) => `<span data-m="${e.m}" class="${[[0, 6, 9].includes(i) ? "key" : "", ["first", "tickonly", "", "before", "tickonly", "tickonly", "after", "tickonly", "tickonly", "last"][i]].join(" ")}" title="${e.time} · ${e.text}" style="left:${(e.m / END) * 100}%">${e.time}</span>`).join("");
 $("marks").addEventListener("click", (e) => { const s = e.target.closest("[data-m]"); if (s) { minute = Number(s.dataset.m); setPlaying(false); tick(); } });
 $("time").addEventListener("input", (e) => { minute = Number(e.target.value); setPlaying(false); tick(); });
 $("play").addEventListener("click", () => { if (!playing && minute >= END) minute = 0; setPlaying(!playing); });
+// the film's pace (minutes of the night per second): unhurried at the start, slow through the break, then quiet until the Carpathia
+const RATE = [[60, 4], [145, 3], [155, 0.8], [163, 0.2], [225, 6], [END, 2]];
+const rate = (m) => RATE.find(([until]) => m < until)?.[1] ?? 2;
 function setPlaying(p) { playing = p; $("play").textContent = p ? "❚❚" : "▶"; $("play").setAttribute("aria-label", p ? "Pause" : "Play the night"); }
 setPlaying(playing);
 let lastShown = -1;
 function tick() {
-  $("time").value = minute; sea?.setMinute(minute);
+  $("time").value = minute; sea?.setMinute(minute); ship?.setMinute(minute); sound?.update(minute);
   const m = Math.floor(minute); if (m === lastShown) return; lastShown = m;
   $("clock").textContent = clock(m); $("event").textContent = eventAt(m).text;
   let boats = 0, lost = 0;
@@ -136,7 +140,6 @@ async function createSea(canvas) {
   (function frame() {
     requestAnimationFrame(frame); if (!running) return;
     const dt = Math.min(clockT.getDelta(), 0.05), t = clockT.elapsedTime; idle += dt;
-    if (playing) { minute = Math.min(END, minute + dt * 7); if (minute >= END) setPlaying(false); tick(); }
     water.material.uniforms.t.value = t;
     if (!drag) { vy *= 0.92; if (!reduce && idle > 5) yaw = Math.sin(t * 0.05) * 0.35; }
     dist += (distT - dist) * 0.06;
@@ -186,14 +189,50 @@ async function createSea(canvas) {
   };
 }
 
+/* ---------- views ---------- */
+function setView(v) {
+  view = v === "film" || v === "free" || v === "manifest" ? v : view;
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  $("ship").hidden = view === "manifest"; $("sea").hidden = view !== "manifest";
+  document.body.classList.toggle("film", view === "film");
+  if (view === "manifest") { document.body.classList.add("data"); $("data-toggle").setAttribute("aria-pressed", "true"); startManifest(); }
+  if (ship && view !== "manifest" && ship.mode !== view) ship.setMode(view);
+  dispatchEvent(new Event("resize"));
+}
+document.querySelector(".views").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
+$("data-toggle").addEventListener("click", (e) => { const on = !document.body.classList.contains("data"); document.body.classList.toggle("data", on); e.currentTarget.setAttribute("aria-pressed", String(on)); });
+$("sound").addEventListener("click", (e) => { if (!sound) return; const on = sound.toggle(); e.currentTarget.textContent = on ? "🔊" : "🔈"; e.currentTarget.setAttribute("aria-pressed", String(on)); });
+
+let manifestStarted = false;
+async function startManifest() {
+  if (manifestStarted) return; manifestStarted = true;
+  try { sea = await createSea($("sea")); sea.setLayout(layout(people, lens)); sea.setMinute(minute); placeProfile(); }
+  catch (e) { $("groups").insertAdjacentHTML("afterend", `<p class="fine">The 3D view can't run here (${esc(e.message)}); the groups, timeline and model still work.</p>`); }
+}
+
 /* ---------- start ---------- */
 setLens(lens); renderModel(); tick();
-try {
-  const probe = document.createElement("canvas");
-  if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("WebGL is not available");
-  sea = await createSea($("sea"));
-  sea.setLayout(layout(people, lens)); sea.setMinute(minute); placeProfile();
-} catch (e) {
-  $("groups").insertAdjacentHTML("afterend", `<p class="fine">The 3D view can't run here (${esc(e.message)}); the groups, timeline and model still work.</p>`);
-  if (playing) { const step = () => { if (!playing) return; minute = Math.min(END, minute + 1.5); if (minute >= END) setPlaying(false); tick(); setTimeout(step, 30); }; step(); }
+let driverLast = performance.now();
+(function drive(now) { // one clock drives the film, the manifest and the sound
+  const dt = Math.min((now - driverLast) / 1000, 0.05); driverLast = now;
+  if (playing) { minute = Math.min(END, minute + dt * rate(minute)); if (minute >= END) setPlaying(false); tick(); }
+  requestAnimationFrame(drive);
+})(performance.now());
+
+async function begin() {
+  $("intro").classList.add("gone");
+  try { const { createSound } = await import("./sound.js"); sound = createSound(); await sound.resume(); } catch { /* no audio: the film still plays */ }
+  try {
+    const probe = document.createElement("canvas");
+    if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("WebGL is not available");
+    const { createShip } = await import("./ship.js");
+    ship = createShip($("ship"), { reduce, onVR: (on) => document.body.classList.toggle("in-vr", on) });
+    ship.onMode((m) => { if (view !== "manifest") { view = m; document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === m))); document.body.classList.toggle("film", m === "film"); } });
+    ship.setMinute(minute);
+    navigator.xr?.isSessionSupported?.("immersive-vr").then((ok) => { if (ok) $("vr-slot").append(ship.vrButton); }).catch(() => {});
+  } catch (e) {
+    console.warn("Ship view unavailable:", e?.message); setView("manifest");
+  }
+  if (reduce) { minute = BREAK_AT + 4; tick(); } else setPlaying(true);
 }
+$("begin").addEventListener("click", begin, { once: true });
